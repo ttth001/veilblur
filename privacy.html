@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Privacy Policy / 隐私政策 — VeilBlur 隐幕打码</title>
+<style>
+  body { font-family: "Microsoft YaHei UI", system-ui, sans-serif; background: #F8FAFC; color: #0F172A; line-height: 1.75; padding: 36px 20px; }
+  .box { max-width: 820px; margin: 0 auto; background: #FFF; border: 1px solid #E2E8F0; border-radius: 16px; padding: 36px 40px; }
+  h1 { font-size: 28px; margin-bottom: 6px; }
+  .meta { color: #64748B; font-size: 13px; margin-bottom: 24px; }
+  h2 { font-size: 19px; margin: 24px 0 10px; color: #1E3A8A; }
+  ul { padding-left: 22px; margin-bottom: 12px; }
+  li { margin-bottom: 6px; }
+  code { background: #F1F5F9; padding: 2px 6px; border-radius: 5px; font-family: Consolas, monospace; font-size: 13px; }
+  .back { display: inline-block; margin-bottom: 18px; color: #2563EB; font-weight: 700; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="box">
+  <a class="back" href="index.html">← 返回 VeilBlur 官网 / Back to Home</a>
+  <h1>隐私政策 / Privacy Policy</h1>
+  <div class="meta">生效日期 / Effective Date: 2026-12-27 · Product: VeilBlur (隐幕打码) Browser Extension</div>
+
+  <h2>1. 核心承诺：100% 本地处理，零数据收集 / Zero Data Collection</h2>
+  <p><strong>中文：</strong>VeilBlur（隐幕打码）是一款纯本地运行的浏览器扩展。我们<strong>不收集、不存储、不传输、不出售</strong>任何用户的浏览历史、网页内容、个人身份信息（PII）、API 密钥或使用遥测数据。所有打码、框选、敏感信息扫描与离线激活码验签均在您的浏览器本地内存中完成，不向任何第三方服务器发起网络请求。</p>
+  <p><strong>English:</strong> VeilBlur operates 100% locally inside your browser. We do <strong>not</strong> collect, store, transmit, or sell any browsing history, page content, PII, API keys, analytics, or telemetry. All blurring, redaction, PII scanning, and Ed25519 license verification run completely offline inside your browser without making external network calls.</p>
+
+  <h2>2. 权限声明与最小化原则 / Permissions Justification</h2>
+  <ul>
+    <li><code>activeTab</code>：仅在您主动点击扩展图标或按下快捷键时临时访问当前标签页，以执行点选打码、框选遮罩或扫描脱敏，不监听未操作的后台标签页。</li>
+    <li><code>scripting</code>：用于在当前标签页按需注入打码引擎，以及为您明确保存并授权的单个域名动态注册 <code>document_start</code> 零闪烁样式脚本。</li>
+    <li><code>storage</code>：仅在您本机的 <code>chrome.storage.local</code> 中保存您的遮罩外观偏好、持久化规则与离线 Pro 激活状态。</li>
+    <li><code>optional_host_permissions</code>：默认不请求任何网站权限；仅当您主动点击「保存为永久零闪烁规则」时，才针对该单个域名请求权限以防止刷新页面时短暂暴露敏感信息。</li>
+  </ul>
+
+  <h2>3. 无远程代码执行 / No Remote Code</h2>
+  <p>VeilBlur 严格遵循 Manifest V3 规范，全部逻辑均静态打包在扩展程序内，绝不加载远程脚本、绝不使用 <code>eval()</code>。</p>
+
+  <h2 id="install">4. 开源透明与联系我们 / Contact</h2>
+  <p>如对本隐私政策或数据安全有任何疑问，请联系独立开发者支持邮箱：<code>2593641507@qq.com</code>。</p>
+</div>
+</body>
+</html>
