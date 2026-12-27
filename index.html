@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VeilBlur 隐幕打码 — 录屏与共享屏幕零闪烁隐私保护插件</title>
+<meta name="description" content="100% 本地运行的 Chrome/Edge 隐私脱敏扩展。一键点选/框选打码、智能识别 API Key/手机号/邮箱/金额、按住 Alt 临时偷看、刷新零帧闪烁。">
+<style>
+  :root {
+    --bg: #F8FAFC; --card: #FFFFFF; --ink: #0F172A; --muted: #475569;
+    --line: #E2E8F0; --blue: #2563EB; --blue-dark: #1D4ED8; --green: #059669;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(248,250,252,0.9); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav { height: 66px; display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 18px; }
+  .brand img { width: 32px; height: 32px; border-radius: 8px; }
+  .nav-links { display: flex; align-items: center; gap: 20px; font-size: 14px; font-weight: 700; color: var(--muted); }
+  .nav-links a:hover { color: var(--blue); }
+  .lang-btn { border: 1px solid #CBD5E1; background: #FFF; padding: 5px 12px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; }
+
+  .hero { padding: 64px 0 42px; text-align: center; }
+  .trust-pill {
+    display: inline-block; background: #DCFCE7; color: #166534;
+    padding: 6px 16px; border-radius: 999px; font-size: 13px; font-weight: 800; margin-bottom: 18px;
+  }
+  .hero h1 { font-size: 46px; font-weight: 900; line-height: 1.18; letter-spacing: -1px; max-width: 820px; margin: 0 auto; }
+  .hero h1 span { color: var(--blue); }
+  .hero p { font-size: 18px; color: var(--muted); max-width: 680px; margin: 18px auto 28px; }
+  .cta-row { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+  .btn {
+    padding: 13px 26px; border-radius: 12px; font-size: 15px; font-weight: 800; cursor: pointer;
+    border: 1.5px solid transparent; transition: all 0.15s; display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-primary { background: var(--blue); color: #FFF; box-shadow: 0 10px 24px rgba(37,99,235,0.25); }
+  .btn-primary:hover { background: var(--blue-dark); }
+  .btn-outline { background: #FFF; border-color: #CBD5E1; color: var(--ink); }
+  .btn-outline:hover { border-color: var(--blue); color: var(--blue); }
+
+  /* Interactive Before/After Slider */
+  .compare-section { padding: 14px 0 56px; }
+  .compare-card {
+    background: #FFF; border: 1px solid var(--line); border-radius: 20px; padding: 18px;
+    box-shadow: 0 20px 50px rgba(15,23,42,0.08);
+  }
+  .compare-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; font-size: 14px; font-weight: 800; }
+  .compare-box {
+    position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 14px; overflow: hidden;
+    border: 1px solid var(--line); user-select: none; background: #0F172A;
+  }
+  .compare-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; pointer-events: none; }
+  .img-after-wrap { position: absolute; inset: 0; overflow: hidden; clip-path: inset(0 0 0 50%); }
+  .slider-line { position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; background: #2563EB; pointer-events: none; z-index: 4; }
+  .slider-knob {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 44px; height: 44px; border-radius: 50%; background: #2563EB; color: #FFF;
+    display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px;
+    box-shadow: 0 6px 18px rgba(37,99,235,0.45); pointer-events: none; z-index: 5;
+  }
+  .range-overlay { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; z-index: 6; }
+  .tag-ba { position: absolute; top: 14px; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; z-index: 3; }
+  .tag-before { left: 14px; background: rgba(220,38,38,0.9); color: #FFF; }
+  .tag-after { right: 14px; background: rgba(5,150,105,0.92); color: #FFF; }
+
+  .sec-title { text-align: center; font-size: 32px; font-weight: 900; margin-bottom: 10px; }
+  .sec-sub { text-align: center; color: var(--muted); font-size: 15px; margin-bottom: 34px; }
+
+  .feat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 64px; }
+  .fcard { background: #FFF; border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
+  .fcard h3 { font-size: 18px; font-weight: 800; margin-bottom: 8px; }
+  .fcard p { font-size: 14px; color: var(--muted); }
+
+  .pricing-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; max-width: 820px; margin: 0 auto 64px; }
+  .pcard { background: #FFF; border: 1.5px solid var(--line); border-radius: 20px; padding: 30px; display: flex; flex-direction: column; justify-content: space-between; }
+  .pcard.pro { border-color: var(--blue); background: linear-gradient(180deg, #FFFFFF, #EFF6FF); box-shadow: 0 18px 40px rgba(37,99,235,0.12); }
+  .price-num { font-size: 40px; font-weight: 900; margin: 12px 0 4px; }
+  .price-sub { font-size: 13px; color: var(--muted); font-weight: 700; margin-bottom: 18px; }
+  .plist { list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px; margin-bottom: 24px; }
+  .plist li::before { content: "✓ "; color: var(--green); font-weight: 900; }
+
+  .boundary-box {
+    background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 14px; padding: 18px 22px;
+    font-size: 13.5px; color: #78350F; margin-bottom: 48px;
+  }
+
+  footer { border-top: 1px solid var(--line); padding: 28px 0 40px; font-size: 13px; color: var(--muted); }
+  .ftr-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .ftr-links { display: flex; gap: 18px; font-weight: 700; }
+  @media (max-width: 760px) {
+    .hero h1 { font-size: 32px; }
+    .feat-grid, .pricing-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="index.html">
+      <img src="data:image/webp;base64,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" alt="VeilBlur">
+      <span data-zh="隐幕打码 VeilBlur" data-en="VeilBlur">隐幕打码 VeilBlur</span>
+    </a>
+    <div class="nav-links">
+      <a href="#features" data-zh="核心能力" data-en="Features">核心能力</a>
+      <a href="#pricing" data-zh="透明买断价" data-en="Pricing">透明买断价</a>
+      <a href="privacy.html" data-zh="隐私政策" data-en="Privacy">隐私政策</a>
+      <button class="lang-btn" id="lang-toggle">English</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="trust-pill" data-zh="🛡️ 100% 本地浏览器运行 · 零数据上传 · 零订阅焦虑" data-en="🛡️ 100% Local Processing · Zero Telemetry · One-Time Purchase">🛡️ 100% 本地浏览器运行 · 零数据上传 · 零订阅焦虑</div>
+    <h1 data-zh="录屏与共享屏幕<span>零闪烁</span>隐私打码，再也不用剪映逐帧拉马赛克" data-en="Zero-Flicker Privacy Blur for <span>Screen Sharing & Demos</span>">录屏与共享屏幕<span>零闪烁</span>隐私打码，再也不用剪映逐帧拉马赛克</h1>
+    <p data-zh="专为程序员、教程博主与远程会议打造。一键点选/框选脱敏、自动识别 API Key/手机号/邮箱/金额、按住 Alt 临时偷看，支持 Edge 与 Chrome。" data-en="Built for developers, creators, and live product demos. Click or drag to blur/redact, auto-mask API keys, emails & revenue, hold Alt to peek — 100% locally.">专为程序员、教程博主与远程会议打造。一键点选/框选脱敏、自动识别 API Key/手机号/邮箱/金额、按住 Alt 临时偷看，支持 Edge 与 Chrome。</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="#pricing" data-zh="免费安装基础版（Edge / Chrome）" data-en="Get Free Version (Edge / Chrome)">免费安装基础版（Edge / Chrome）</a>
+      <a class="btn btn-outline" href="#compare" data-zh="拖动滑块看实机效果 ↓" data-en="Try Interactive Comparison ↓">拖动滑块看实机效果 ↓</a>
+    </div>
+  </section>
+
+  <section class="compare-section" id="compare">
+    <div class="compare-card">
+      <div class="compare-head">
+        <span data-zh="⚡ 真实 Chrome 实机运行对比：左右拖动蓝点查看脱敏效果" data-en="⚡ Real Chrome Live Capture: Drag slider to compare Before vs. Masked">⚡ 真实 Chrome 实机运行对比：左右拖动蓝点查看脱敏效果</span>
+        <span style="color:#2563EB" data-zh="API Key 自动实黑块防还原 · 营收/邮箱一键模糊" data-en="Solid Redact for API Keys · Smooth Blur for Revenue & PII">API Key 自动实黑块防还原 · 营收/邮箱一键模糊</span>
+      </div>
+      <div class="compare-box">
+        <span class="tag-ba tag-before" data-zh="打码前（泄露密钥与营收）" data-en="Before (Exposed)">打码前（泄露密钥与营收）</span>
+        <span class="tag-ba tag-after" data-zh="VeilBlur 一键脱敏后" data-en="After VeilBlur">VeilBlur 一键脱敏后</span>
+        <img id="img-before" alt="Before masking">
+        <div class="img-after-wrap" id="after-wrap"><img id="img-after" alt="After masking"></div>
+        <div class="slider-line" id="slider-line"></div>
+        <div class="slider-knob" id="slider-knob">⇄</div>
+        <input class="range-overlay" id="cmp-range" type="range" min="5" max="95" value="50" aria-label="Compare before and after">
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <h2 class="sec-title" data-zh="为什么专业演示与录屏离不开隐幕打码？" data-en="Engineered for Real-World Screen Sharing">为什么专业演示与录屏离不开隐幕打码？</h2>
+    <p class="sec-sub" data-zh="精准解决老牌工具无免费试用、刷新闪现泄露与中文场景误报三大痛点" data-en="Fixing the 3 biggest flaws of legacy blur extensions: no trial, reload flash, and false positives">精准解决老牌工具无免费试用、刷新闪现泄露与中文场景误报三大痛点</p>
+    <div class="feat-grid">
+      <div class="fcard">
+        <h3 data-zh="⚡ 真·首帧零闪烁保护" data-en="⚡ True Zero-Flicker Reload">⚡ 真·首帧零闪烁保护</h3>
+        <p data-zh="通过 MV3 动态注册 document_start 规则，在你授权的域名刷新页面时，首帧渲染前即完成遮罩，绝不闪现半秒隐私。" data-en="Registers document_start scripts dynamically on your chosen domains so sensitive data never flashes during page reloads.">通过 MV3 动态注册 document_start 规则，在你授权的域名刷新页面时，首帧渲染前即完成遮罩，绝不闪现半秒隐私。</p>
+      </div>
+      <div class="fcard">
+        <h3 data-zh="👀 按住 Alt 键临时偷看" data-en="👀 Hold Alt to Peek">👀 按住 Alt 键临时偷看</h3>
+        <p data-zh="讲课或演示时想自己瞄一眼数字？按住 Alt 键瞬间清晰预览，松开 Alt 毫秒级恢复遮挡，丝滑不断节奏。" data-en="Need to verify a number mid-demo? Hold Alt to temporarily reveal blurred items and release to mask instantly.">讲课或演示时想自己瞄一眼数字？按住 Alt 键瞬间清晰预览，松开 Alt 毫秒级恢复遮挡，丝滑不断节奏。</p>
+      </div>
+      <div class="fcard">
+        <h3 data-zh="🔒 密钥实黑块 + 假数据替身" data-en="🔒 Solid Redact + Mock Text">🔒 密钥实黑块 + 假数据替身</h3>
+        <p data-zh="对 sk-/ghp_/AKIA 等 API Key 与身份证默认启用纯色实块防逆向还原；Pro 更支持替换为 demo@example.com / ¥**,*** 假数据，画面干净十倍。" data-en="Auto-applies solid non-reversible redaction to API keys, plus Pro Mock Text replacement (demo@example.com / $**,***) for spotless tutorials.">对 sk-/ghp_/AKIA 等 API Key 与身份证默认启用纯色实块防逆向还原；Pro 更支持替换为 demo@example.com / ¥**,*** 假数据，画面干净十倍。</p>
+      </div>
+      <div class="fcard">
+        <h3 data-zh="🔍 先预览防误报扫描" data-en="🔍 Preview-First PII Scanner">🔍 先预览防误报扫描</h3>
+        <p data-zh="支持邮箱、中国手机号、GB 校验身份证、微信/QQ、API Key 与金额扫描；先黄框预览并允许点击剔除误报，再一键应用。" data-en="Highlights detected emails, phones, API keys, and revenue first so you can exclude false positives before masking.">支持邮箱、中国手机号、GB 校验身份证、微信/QQ、API Key 与金额扫描；先黄框预览并允许点击剔除误报，再一键应用。</p>
+      </div>
+      <div class="fcard">
+        <h3 data-zh="▭ 点选元素 + 自由框选" data-en="▭ Element Picker + Drag Box">▭ 点选元素 + 自由框选</h3>
+        <p data-zh="点击任意网页区块即可模糊，也支持在图表、Canvas、图片上自由拖拽框选遮挡；快捷键 Alt+Shift+P 一键拉下紧急全屏幕布。" data-en="Click any DOM element or drag custom boxes over charts & images, plus an Alt+Shift+P emergency privacy curtain.">点击任意网页区块即可模糊，也支持在图表、Canvas、图片上自由拖拽框选遮挡；快捷键 Alt+Shift+P 一键拉下紧急全屏幕布。</p>
+      </div>
+      <div class="fcard">
+        <h3 data-zh="🧩 最小权限 · 离线激活" data-en="🧩 Minimal Permissions · Offline Key">🧩 最小权限 · 离线激活</h3>
+        <p data-zh="绝不索要全局所有网站读取权限；Pro 采用 Ed25519 非对称离线签名激活码，无需注册账号、无需联网验证、零数据采集。" data-en="Never demands blanket all-sites permissions. Pro unlocks via offline Ed25519 license keys with zero account login or tracking.">绝不索要全局所有网站读取权限；Pro 采用 Ed25519 非对称离线签名激活码，无需注册账号、无需联网验证、零数据采集。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing">
+    <h2 class="sec-title" data-zh="免费就能爽用 · 一次性买断绝不逼订阅" data-en="Generous Free Tier · Simple One-Time Pro">免费就能爽用 · 一次性买断绝不逼订阅</h2>
+    <p class="sec-sub" data-zh="相比竞品 $49~$127 无免费试用，我们让你先免费体验完整核心手感，高频生产再买断" data-en="No $67 upfront paywall without a trial. Test free forever, upgrade once when you need unlimited rules.">相比竞品 $49~$127 无免费试用，我们让你先免费体验完整核心手感，高频生产再买断</p>
+    <div class="pricing-grid">
+      <div class="pcard">
+        <div>
+          <h3 data-zh="Free 永久免费版" data-en="Free Forever">Free 永久免费版</h3>
+          <div class="price-num">¥0 / $0</div>
+          <div class="price-sub" data-zh="零水印 · 零账号 · 直接可用" data-en="No watermark · No signup required">零水印 · 零账号 · 直接可用</div>
+          <ul class="plist">
+            <li data-zh="不限次点选元素打码 & 拖拽框选遮罩" data-en="Unlimited click-to-blur & drag mask boxes">不限次点选元素打码 & 拖拽框选遮罩</li>
+            <li data-zh="按住 Alt 临时偷看 + 紧急隐私全屏幕布" data-en="Hold Alt to peek + emergency privacy curtain">按住 Alt 临时偷看 + 紧急隐私全屏幕布</li>
+            <li data-zh="基础邮箱与手机号智能预览扫描" data-en="Basic email & mobile preview scanner">基础邮箱与手机号智能预览扫描</li>
+            <li data-zh="真·零闪烁永久规则（1 个域名 / 最多 3 条）" data-en="Zero-flicker persistence (1 domain / 3 rules)">真·零闪烁永久规则（1 个域名 / 最多 3 条）</li>
+          </ul>
+        </div>
+        <a class="btn btn-outline" style="justify-content:center" href="privacy.html#install" data-zh="查看安装与演练指南" data-en="Installation Guide">查看安装与演练指南</a>
+      </div>
+
+      <div class="pcard pro">
+        <div>
+          <h3 data-zh="Pro 永久买断版（早鸟特惠）" data-en="Pro Lifetime (Early Bird)">Pro 永久买断版（早鸟特惠）</h3>
+          <div class="price-num">¥29 <span style="font-size:20px;color:#64748B;font-weight:700">/ $15</span></div>
+          <div class="price-sub" data-zh="早鸟前 100 名 · 正式价 ¥49 / $29 · 一次买断永久使用" data-en="First 100 early birds (Regular $29) · Pay once, own forever">早鸟前 100 名 · 正式价 ¥49 / $29 · 一次买断永久使用</div>
+          <ul class="plist">
+            <li data-zh="无限域名 & 无限条零闪烁永久打码规则" data-en="Unlimited zero-flicker persistent domains & rules">无限域名 & 无限条零闪烁永久打码规则</li>
+            <li data-zh="全量敏感扫描（API Key / 身份证 / 微信QQ / 营收金额）" data-en="Full PII & secret scanner (API keys, IDs, WeChat/QQ, revenue)">全量敏感扫描（API Key / 身份证 / 微信QQ / 营收金额）</li>
+            <li data-zh="假数据替身模式（demo@example.com / ¥**,***）" data-en="Mock Text replacement (demo@example.com / $**,***)">假数据替身模式（demo@example.com / ¥**,***）</li>
+            <li data-zh="JSON 规则一键导入 / 导出备份 + 离线激活码" data-en="JSON rule backup import/export + offline Ed25519 key">JSON 规则一键导入 / 导出备份 + 离线激活码</li>
+          </ul>
+        </div>
+        <a class="btn btn-primary" style="justify-content:center" href="terms.html" data-zh="查看 Pro 购买与激活说明" data-en="Pro License & Terms">查看 Pro 购买与激活说明</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="boundary-box" data-zh="⚠️ 透明能力边界声明：受现代浏览器扩展安全沙盒限制，VeilBlur 仅作用于网页内容区域（DOM/Canvas/图片），无法遮挡浏览器地址栏、书签栏及操作系统桌面通知。录屏演示前建议顺手隐藏书签栏并开启系统勿扰模式。Pro 买断激活码由独立开发者本人销售并提供售后，非 Google 或 Microsoft 官方收费项目。" data-en="⚠️ Scope & Transparency: Due to browser security boundaries, VeilBlur protects web page content only (excluding browser address bars, bookmarks bar, and OS desktop notifications). Pro licenses are sold and supported independently by the developer, not Google or Microsoft.">
+    ⚠️ 透明能力边界声明：受现代浏览器扩展安全沙盒限制，VeilBlur 仅作用于网页内容区域（DOM/Canvas/图片），无法遮挡浏览器地址栏、书签栏及操作系统桌面通知。录屏演示前建议顺手隐藏书签栏并开启系统勿扰模式。Pro 买断激活码由独立开发者本人销售并提供售后，非 Google 或 Microsoft 官方收费项目。
+  </div>
+</main>
+
+<footer>
+  <div class="wrap ftr-row">
+    <div>© 2026 VeilBlur · 隐幕打码（独立开发者作品）</div>
+    <div class="ftr-links">
+      <a href="privacy.html" data-zh="隐私政策 (Privacy Policy)" data-en="Privacy Policy">隐私政策 (Privacy Policy)</a>
+      <a href="terms.html" data-zh="购买与退款条款 (Terms)" data-en="Terms & Refund">购买与退款条款 (Terms)</a>
+    </div>
+  </div>
+</footer>
+
+<script src="img_before.js"></script>
+<script src="img_after.js"></script>
+<script>
+document.getElementById("img-before").src = window.VB_IMG_BEFORE;
+document.getElementById("img-after").src = window.VB_IMG_AFTER;
+const range = document.getElementById('cmp-range');
+const afterWrap = document.getElementById('after-wrap');
+const line = document.getElementById('slider-line');
+const knob = document.getElementById('slider-knob');
+range.addEventListener('input', () => {
+  const v = range.value;
+  afterWrap.style.clipPath = `inset(0 0 0 ${v}%)`;
+  line.style.left = `${v}%`;
+  knob.style.left = `${v}%`;
+});
+
+let lang = (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+function renderLang() {
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  document.getElementById('lang-toggle').textContent = lang === 'zh' ? 'English' : '简体中文';
+  document.querySelectorAll('[data-zh]').forEach((el) => {
+    el.innerHTML = el.dataset[lang];
+  });
+}
+document.getElementById('lang-toggle').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; renderLang(); };
+renderLang();
+</script>
+</body>
+</html>
